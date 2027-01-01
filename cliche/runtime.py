@@ -108,7 +108,11 @@ def _parse_cli_funcs(full_path: str, rel_path: str, package_name: str = ""):
     """
     global _RE_CLI, _RE_ENUM_CLASS
     if _RE_CLI is None:
-        _RE_CLI = re.compile(r'^ *@cli(?:\([\'"]([a-zA-Z0-9_]+)[\'"]\))? *\n *(?:async )?def ([^( ]+)', re.M)
+        # Only prefilter here. The AST pass reads the decorator keywords.
+        _RE_CLI = re.compile(
+            r'^ *@(?:\w+\.)?cli(?:\(\s*(?:[\'"]([a-zA-Z0-9_]+)[\'"])?[^)]*\))?'
+            r' *\n *(?:async )?def ([^( ]+)', re.M,
+        )
     if _RE_ENUM_CLASS is None:
         # Match `class Foo(Enum):`, `class Foo(IntEnum):`, etc. — any
         # stdlib enum base class that extract_python_enums also recognises.

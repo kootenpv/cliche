@@ -17,6 +17,35 @@ from cliche.run import (
 )
 
 
+@pytest.mark.parametrize("decorator, group, choices", [
+    ("@cli", None, "{RED,blue}"),
+    ("@cli(sort_enum_choices=False)", None, "{RED,blue}"),
+    ("@cli(sort_enum_choices=True)", None, "{blue,RED}"),
+    ('@cli("tools", sort_enum_choices=True)', "tools", "{blue,RED}"),
+])
+def test_sort_enum_choices_is_per_command(tmp_path, decorator, group, choices):
+    from cliche.run import build_index
+    from cliche.runtime import _scan_and_cache
+
+    # Keep the enum separate so its definition cannot mask a missed decorator.
+    (tmp_path / "colors.py").write_text(
+        "from enum import Enum\nclass Color(Enum):\n    RED = 1\n    blue = 2\n"
+    )
+    (tmp_path / "commands.py").write_text(
+        "from cliche import cli\nfrom colors import Color\n"
+        f"{decorator}\ndef paint(color: Color, tint: Color = Color.RED): pass\n"
+    )
+    cache = _scan_and_cache(tmp_path, tmp_path / "cache.json")
+    commands, groups, enums, _ = build_index(cache)
+    func = (groups[group] if group else commands)["paint"]
+    parser = build_parser_for_function(func, enums, help_only=True)
+    help_text = parser.format_help()
+    assert f"--tint {choices}" in help_text
+    assert f"  {choices} " in help_text
+    assert parser.parse_args(["blue"]).tint == "Color.RED"
+    assert enums["Color"] == ["RED", "blue"]
+
+
 # ---------- date / datetime ----------
 
 class TestParseDate:

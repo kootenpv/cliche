@@ -278,6 +278,11 @@ a `choices=` to argparse) is to define an `Enum`. There is no separate
 populates `choices` from its members and coerces the CLI string back to the
 enum member before calling your function.
 
+Choices follow declaration order by default. Use `@cli(sort_enum_choices=True)`
+or `@cli("tools", sort_enum_choices=True)` to alphabetize choices in help and
+shell completion for one command. Sorting ignores case and keeps the original
+names and default values. The scanner reads the literal `True` from source.
+
 ```python
 from enum import Enum
 class Mode(Enum):

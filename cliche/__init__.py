@@ -30,10 +30,11 @@ def __getattr__(name):
     raise AttributeError(f"module 'cliche' has no attribute {name!r}")
 
 
-def cli(fn_or_group=None):
+def cli(fn_or_group=None, *, sort_enum_choices: bool = False):
     """No-op decorator — cliche detects @cli via AST parsing.
 
-    Supports both @cli and @cli("group") forms.
+    Supports both @cli and @cli("group") forms. Pass sort_enum_choices=True
+    to list this command's enum choices alphabetically.
     """
     if callable(fn_or_group):
         return fn_or_group  # @cli (bare)
