@@ -1129,7 +1129,8 @@ static int render_command_help(const jv *cache, const char *prog,
                                const char *cmd, Arena *a) {
     const jv *params = jv_obj_get(fn, "parameters");
     const jv *pyd    = jv_obj_get(cache, "pydantic_models");
-    if (touches_pydantic(params, pyd)) return DEFER;
+    /* Python owns the per-command, case-insensitive choice ordering. */
+    if (touches_pydantic(params, pyd) || jv_obj_get(fn, "sort_enum_choices")) return DEFER;
     const jv *enums  = jv_obj_get(cache, "enums");
 
     char **shorts = NULL;
@@ -1845,6 +1846,10 @@ static int do_complete(CmdList *cmds, Arena *a, const jv *enums_for_complete) {
     if (!target_fn || pos_start < 0) {
         fclose(out);
         return 0;
+    }
+    if (jv_obj_get(target_fn, "sort_enum_choices")) {
+        fclose(out);
+        return DEFER;
     }
     const jv *params = jv_obj_get(target_fn, "parameters");
     if (!params || params->kind != JV_ARR) {

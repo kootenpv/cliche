@@ -1187,7 +1187,7 @@ def parse_default(default_str: str, param_type):
     return default_str
 
 
-def get_enum_from_annotation(annotation: str, enums: dict) -> list[str] | None:
+def get_enum_from_annotation(annotation: str, enums: dict, *, sort_choices: bool = False) -> list[str] | None:
     """Extract enum choices from type annotation like 'Exchange.V' or 'Exchange'."""
     if not annotation:
         return None
@@ -1214,7 +1214,8 @@ def get_enum_from_annotation(annotation: str, enums: dict) -> list[str] | None:
             best_len = len(enum_name)
 
     if best_match:
-        return enums[best_match]
+        choices = enums[best_match]
+        return sorted(choices, key=str.casefold) if sort_choices else choices
     return None
 
 
@@ -1477,7 +1478,9 @@ def build_parser_for_function(func, enums=None, prog_name: str = "run.py", help_
         short_flag = short_flags.get(name)
 
         # Check if this is an enum type
-        enum_choices = get_enum_from_annotation(annotation, enums)
+        enum_choices = get_enum_from_annotation(
+            annotation, enums, sort_choices=func.get("sort_enum_choices", False)
+        )
 
         # Get param description from docstring
         param_desc = param_descs.get(name, '')
@@ -2164,7 +2167,9 @@ def main():
                     short_flag = None
                 if short_flag:
                     used_short.add(short_flag)
-                enum_choices = get_enum_from_annotation(annotation, enums)
+                enum_choices = get_enum_from_annotation(
+                    annotation, enums, sort_choices=func.get("sort_enum_choices", False)
+                )
 
                 if param_type == bool:
                     if has_default and parse_default(default_str, bool):

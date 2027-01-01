@@ -426,6 +426,11 @@ def extract_cli_functions(content: str, file_path: Path, base_dir: Path, return_
                     }
                     if group:
                         func_info["group"] = group
+                    if isinstance(decorator, ast.Call) and any(
+                        kw.arg == "sort_enum_choices" and isinstance(kw.value, ast.Constant)
+                        and kw.value.value is True for kw in decorator.keywords
+                    ):
+                        func_info["sort_enum_choices"] = True
                     docstring = extract_docstring(node.body)
                     if docstring:
                         func_info["docstring"] = docstring
